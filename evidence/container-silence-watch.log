@@ -1,0 +1,1 @@
+﻿silence watcher on port 19103 polling http://alertmanager:9093 every 10s

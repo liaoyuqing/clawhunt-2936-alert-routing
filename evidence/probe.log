@@ -1,0 +1,14 @@
+2026-12-08T08:42:05+00:00 probe start prom=http://prometheus:9090 am=http://alertmanager:9093
+2026-12-08T08:42:05+00:00 ready prometheus http://prometheus:9090/-/ready
+2026-12-08T08:42:05+00:00 ready alertmanager http://alertmanager:9093/-/ready
+2026-12-08T08:42:15+00:00 target job=alertmanager health=up lastError= scrapeUrl=http://alertmanager:9093/metrics
+2026-12-08T08:42:15+00:00 target job=member-api health=up lastError= scrapeUrl=http://member-api:19101/metrics
+2026-12-08T08:42:15+00:00 target job=node health=up lastError= scrapeUrl=http://node-exporter:19102/metrics
+2026-12-08T08:42:15+00:00 target job=silence-watch health=up lastError= scrapeUrl=http://silence-watch:19103/metrics
+2026-12-08T08:42:15+00:00 targets all up: alertmanager,member-api,node,silence-watch
+2026-12-08T08:42:15+00:00 silence created id=b048f897-fa70-40f4-9f9a-3009113cd1ba matcher=alertname=MaintenanceWindowProbe ends_in=2700s comment=[mw] CHG-2026-1208 演练：证书轮换维护窗口
+2026-12-08T08:42:15+00:00 silence created id=8d660ebd-c4bf-475d-a74c-e4262684280b matcher=alertname=SilenceExpiryProbe ends_in=20s comment=[mw] CHG-2026-1208 演练：20 秒到期静默
+2026-12-08T08:42:36+00:00 PROBE_READY awaiting actions (stop-service / disk-full)
+2026-12-08T08:49:52+00:00 both target alerts delivered, stopping observation
+2026-12-08T08:49:52+00:00 demo silence b048f897-fa70-40f4-9f9a-3009113cd1ba deleted
+2026-12-08T08:49:52+00:00 PROBE_DONE passed=True

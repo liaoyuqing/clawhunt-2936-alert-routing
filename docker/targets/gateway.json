@@ -1,0 +1,9 @@
+[
+  {
+    "targets": ["gateway.member-space.svc:9100"],
+    "labels": {
+      "service": "gateway",
+      "env": "prod"
+    }
+  }
+]

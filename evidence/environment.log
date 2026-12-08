@@ -1,0 +1,8 @@
+generated_at=2026-12-08T16:41:59+08:00
+host_python=3.11.9
+docker_client=29.10.1
+docker_server=29.10.1
+prometheus_mode=bin
+prometheus_image=docker.1ms.run/prom/prometheus:v2.54.1 ref=missing
+alertmanager_image=docker.1ms.run/prom/alertmanager:v0.27.0 ref=docker.1ms.run/prom/alertmanager@sha256:e13b6ed5cb929eeaee733479dce55e10eb3bc2e9c4586c705a4e8da41e5eacf5
+python_image=python:3.11-slim ref=docker.1ms.run/library/python@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34

@@ -1,0 +1,8 @@
+2026-12-08T16:41:56+08:00 render ok: wrote <repo> (4402 bytes) | resolved variables: ALERT_DIGEST_WEBHOOK_URL, ALERT_SECURITY_WEBHOOK_URL, ALERT_VOICE_WEBHOOK_URL, ALERT_WEBHOOK_TOKEN, ALERT_WEBHOOK_TOKEN_FILE, ALERT_WEBHOOK_URL
+2026-12-08T16:41:56+08:00 prometheus mode=bin (image_present=False, binary_present=True)
+2026-12-08T16:41:59+08:00 promtool check rules exit=0
+2026-12-08T16:42:01+08:00 network clawhunt2936 created
+2026-12-08T16:42:04+08:00 containers started: 2936-alertmanager, 2936-prometheus, 2936-member-api, 2936-node-exporter, 2936-webhook, 2936-silence-watch, 2936-probe
+2026-12-08T16:42:36+08:00 probe ready; starting fault injection
+2026-12-08T16:42:40+08:00 ACTION stop-service at 2026-12-08T16:42:36+08:00
+2026-12-08T16:42:41+08:00 ACTION disk-full at 2026-12-08T16:42:40+08:00 (fill took 1.1s)

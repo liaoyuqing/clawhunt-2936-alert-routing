@@ -1,0 +1,9 @@
+[
+  {
+    "targets": ["silence-watch.member-space.svc:19103"],
+    "labels": {
+      "service": "silence-watch",
+      "env": "prod"
+    }
+  }
+]

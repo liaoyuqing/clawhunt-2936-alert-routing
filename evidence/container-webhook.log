@@ -1,0 +1,6 @@
+﻿webhook sink listening on port 19100, jsonl=/evidence/webhook.log text=/evidence/webhook-readable.log
+2026-12-08T08:44:00+00:00 POST /digest receiver=daily-digest status=firing n=1 SilenceExpiringInOneHour(info,firing)
+2026-12-08T08:49:41+00:00 POST /webhook receiver=duty-group status=firing n=1 DiskUsageCritical(critical,firing)
+2026-12-08T08:49:41+00:00 POST /voice receiver=voice-gateway status=firing n=1 DiskUsageCritical(critical,firing)
+2026-12-08T08:49:51+00:00 POST /webhook receiver=duty-group status=firing n=1 ServiceProbeDown(critical,firing)
+2026-12-08T08:49:51+00:00 POST /voice receiver=voice-gateway status=firing n=1 ServiceProbeDown(critical,firing)

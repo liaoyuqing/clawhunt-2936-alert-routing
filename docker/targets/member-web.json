@@ -1,0 +1,9 @@
+[
+  {
+    "targets": ["member-web.member-space.svc:8080"],
+    "labels": {
+      "service": "member-web",
+      "env": "prod"
+    }
+  }
+]

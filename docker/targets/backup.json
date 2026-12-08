@@ -1,0 +1,9 @@
+[
+  {
+    "targets": ["backup-agent.ops.member-space.svc:9500"],
+    "labels": {
+      "service": "backup",
+      "env": "prod"
+    }
+  }
+]

@@ -1,0 +1,9 @@
+[
+  {
+    "targets": ["node-exporter.node.member-space.svc:9100"],
+    "labels": {
+      "service": "node",
+      "env": "prod"
+    }
+  }
+]

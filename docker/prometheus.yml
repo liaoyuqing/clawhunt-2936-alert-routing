@@ -1,0 +1,74 @@
+# =====================================================================
+# 生产 Prometheus 配置（客户自有云账号内私有化部署）
+# 目标地址来自 file_sd 文件：/etc/prometheus/targets/<job>.json
+# 部署侧由发布流程写入这些文件（[{"targets":["主机:端口"],"labels":{...}}]），
+# 因此仓库内不含任何环境相关的地址，换环境只改 target 文件不改本文件。
+# 校验：promtool check config docker/prometheus.yml
+# =====================================================================
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+  external_labels:
+    cluster: member-space-prod
+    env: prod
+
+rule_files:
+  - /etc/prometheus/alerts/rules.yml
+
+alerting:
+  alertmanagers:
+    - api_version: v2
+      timeout: 10s
+      static_configs:
+        - targets:
+            - alertmanager:9093
+
+scrape_configs:
+  - job_name: member-api
+    metrics_path: /metrics
+    file_sd_configs:
+      - files: [/etc/prometheus/targets/member-api.json]
+  - job_name: member-web
+    metrics_path: /metrics
+    file_sd_configs:
+      - files: [/etc/prometheus/targets/member-web.json]
+  - job_name: admin-console
+    metrics_path: /metrics
+    file_sd_configs:
+      - files: [/etc/prometheus/targets/admin-console.json]
+  - job_name: gateway
+    metrics_path: /metrics
+    file_sd_configs:
+      - files: [/etc/prometheus/targets/gateway.json]
+  - job_name: node
+    metrics_path: /metrics
+    file_sd_configs:
+      - files: [/etc/prometheus/targets/node.json]
+  - job_name: postgres
+    metrics_path: /metrics
+    file_sd_configs:
+      - files: [/etc/prometheus/targets/postgres.json]
+  - job_name: redis
+    metrics_path: /metrics
+    file_sd_configs:
+      - files: [/etc/prometheus/targets/redis.json]
+  - job_name: worker
+    metrics_path: /metrics
+    file_sd_configs:
+      - files: [/etc/prometheus/targets/worker.json]
+  - job_name: ai-review
+    metrics_path: /metrics
+    file_sd_configs:
+      - files: [/etc/prometheus/targets/ai-review.json]
+  - job_name: identity
+    metrics_path: /metrics
+    file_sd_configs:
+      - files: [/etc/prometheus/targets/identity.json]
+  - job_name: backup
+    metrics_path: /metrics
+    file_sd_configs:
+      - files: [/etc/prometheus/targets/backup.json]
+  - job_name: silence-watch
+    metrics_path: /metrics
+    file_sd_configs:
+      - files: [/etc/prometheus/targets/silence-watch.json]

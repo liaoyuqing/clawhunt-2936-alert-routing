@@ -1,0 +1,9 @@
+2026-12-08T08:42:36+00:00 alert=SilenceExpiringInOneHour state=pending activeAt=2026-12-08T08:42:30.507067222Z observed_at=2026-12-08T08:42:36+00:00 value=2.6794930000305176e+03
+2026-12-08T08:42:46+00:00 alert=DiskUsageWarning state=pending activeAt=2026-12-08T08:42:41.888942983Z observed_at=2026-12-08T08:42:46+00:00 value=1e+02
+2026-12-08T08:42:46+00:00 alert=DiskUsageCritical state=pending activeAt=2026-12-08T08:42:41.888942983Z observed_at=2026-12-08T08:42:46+00:00 value=1e+02
+2026-12-08T08:42:56+00:00 alert=ServiceProbeDown state=pending activeAt=2026-12-08T08:42:51.468784846Z observed_at=2026-12-08T08:42:56+00:00 value=0e+00
+2026-12-08T08:42:56+00:00 alert=ServiceProbeFlapping state=pending activeAt=2026-12-08T08:42:51.468784846Z observed_at=2026-12-08T08:42:56+00:00 value=8.75e-01
+2026-12-08T08:43:31+00:00 alert=SilenceExpiringInOneHour state=firing activeAt=2026-12-08T08:42:30.507067222Z observed_at=2026-12-08T08:43:31+00:00 value=2.6244930000305176e+03
+2026-12-08T08:44:46+00:00 alert=DiskUsageCritical state=firing activeAt=2026-12-08T08:42:41.888942983Z observed_at=2026-12-08T08:44:46+00:00 value=1e+02
+2026-12-08T08:44:51+00:00 alert=ServiceProbeDown state=firing activeAt=2026-12-08T08:42:51.468784846Z observed_at=2026-12-08T08:44:51+00:00 value=0e+00
+2026-12-08T08:47:51+00:00 alert=ServiceProbeFlapping state=firing activeAt=2026-12-08T08:42:51.468784846Z observed_at=2026-12-08T08:47:51+00:00 value=1.0294117647058812e-01

@@ -1,0 +1,9 @@
+[
+  {
+    "targets": ["worker.member-space.svc:9300"],
+    "labels": {
+      "service": "worker",
+      "env": "prod"
+    }
+  }
+]

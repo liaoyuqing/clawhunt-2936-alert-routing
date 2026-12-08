@@ -1,0 +1,441 @@
+# =====================================================================
+# 会员空间平台告警规则（Prometheus rule file）
+# 配套说明：docs/runbook/alerts.md（每条规则的定位、分级与首轮响应）
+# 级别映射：critical=P0（立即处置）、warning=P1（当日处置）、info=P2（日报跟踪）
+# 校验：promtool check rules alerts/rules.yml
+# 规则总数：31 条（critical 16 / warning 14 / info 1）
+# =====================================================================
+groups:
+  # 服务可用性：探活、可用性与抖动（4 条）
+  - name: slp-availability
+    rules:
+      - alert: ServiceProbeDown
+        expr: up{job="member-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: member-api
+          team: platform
+          runbook: "docs/runbook/alerts.md#rule-serviceprobedown"
+        annotations:
+          summary: "会员端 API 探活失败已持续 2 分钟"
+          description: "up=0，服务进程或监听端口不可达；触发后 2 分钟内必须有人接手。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-serviceprobedown"
+          first5m: "0-1min 看 up 曲线与最近一次发布/配置变更；1-2min 查容器状态、端口监听与依赖就绪；2-3min 回滚最近发布或摘流避开故障实例；3-5min 通知平台值班负责人、在状态页登记，仍未恢复则升级 P0 应急。"
+      - alert: MemberWebProbeDown
+        expr: up{job="member-web"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: member-web
+          team: platform
+          runbook: "docs/runbook/alerts.md#rule-memberwebprobedown"
+        annotations:
+          summary: "会员 Web 前台探活失败已持续 2 分钟"
+          description: "前台静态站/网关不可达，会员无法进入会员空间首页。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-memberwebprobedown"
+          first5m: "0-1min 确认是单节点还是全站；1-2min 查边缘网关与证书、DNS 解析；2-3min 切备用节点或回滚前端构建；3-5min 通告值班负责人与运营，评估是否启用维护页。"
+      - alert: AdminConsoleProbeDown
+        expr: up{job="admin-console"} == 0
+        for: 3m
+        labels:
+          severity: critical
+          service: admin-console
+          team: platform
+          runbook: "docs/runbook/alerts.md#rule-adminconsoleprobedown"
+        annotations:
+          summary: "管理驾驶舱探活失败已持续 3 分钟"
+          description: "内部管理端不可达，影响招商与运营当日作业。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-adminconsoleprobedown"
+          first5m: "0-1min 确认影响面（是否只影响内网访问）；1-2min 查网关鉴权与后端依赖；2-4min 恢复入口或切换备用入口；4-5min 通告运营负责人并给出临时替代方案。"
+      - alert: ServiceProbeFlapping
+        expr: avg_over_time(up{job="member-api"}[15m]) < 0.9
+        for: 5m
+        labels:
+          severity: warning
+          service: member-api
+          team: platform
+          runbook: "docs/runbook/alerts.md#rule-serviceprobeflapping"
+        annotations:
+          summary: "会员端 API 15 分钟内可用率低于 90%"
+          description: "探活时通时断，多为资源打满、依赖抖动或重启循环。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-serviceprobeflapping"
+          first5m: "5 分钟内确认抖动来源（OOM 重启记录、依赖超时、CPU/内存曲线），必要时摘掉异常实例。"
+  # 接口质量：错误率、延迟、超时与错误预算（5 条）
+  - name: slp-api-quality
+    rules:
+      - alert: ApiServerErrorRateHigh
+        expr: sum(rate(http_requests_total{job="member-api",code=~"5.."}[5m])) / clamp_min(sum(rate(http_requests_total{job="member-api"}[5m])), 0.000001) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          service: member-api
+          team: platform
+          runbook: "docs/runbook/alerts.md#rule-apiservererrorratehigh"
+        annotations:
+          summary: "会员端 API 5xx 错误率 5 分钟内超过 5%"
+          description: "5 分钟错误占比连续超阈值，用户请求可见失败。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-apiservererrorratehigh"
+          first5m: "0-2min 按 code/路由拆分定位集中失败接口；2-3min 查该接口依赖（PG/Redis/AI 复核）与最近发布；3-4min 降级或回滚；4-5min 通告值班负责人，记录受影响接口清单。"
+      - alert: ApiLatencyP95High
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="member-api"}[10m]))) > 1.5
+        for: 10m
+        labels:
+          severity: warning
+          service: member-api
+          team: platform
+          runbook: "docs/runbook/alerts.md#rule-apilatencyp95high"
+        annotations:
+          summary: "会员端 API P95 响应时间 10 分钟内超过 1.5 秒"
+          description: "尾延迟劣化，先于错误率暴露容量与慢查询问题。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-apilatencyp95high"
+          first5m: "5 分钟内按接口看 P95 排名与慢查询 TOP，确认是否由报表导出、检索或 AI 复核同步调用引起。"
+      - alert: ApiLatencyP95Critical
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="member-api"}[5m]))) > 3
+        for: 5m
+        labels:
+          severity: critical
+          service: member-api
+          team: platform
+          runbook: "docs/runbook/alerts.md#rule-apilatencyp95critical"
+        annotations:
+          summary: "会员端 API P95 响应时间超过 3 秒"
+          description: "尾延迟严重劣化，通常伴随超时与重试风暴。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-apilatencyp95critical"
+          first5m: "0-2min 确认慢接口与线程/连接池水位；2-3min 限流或熔断最慢接口；3-4min 查数据库慢查询与锁等待；4-5min 通告值班负责人并预告可能的 5xx 放大。"
+      - alert: ApiUpstreamTimeoutRateHigh
+        expr: sum(rate(upstream_timeout_total{job="member-api"}[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          service: member-api
+          team: platform
+          runbook: "docs/runbook/alerts.md#rule-apiupstreamtimeoutratehigh"
+        annotations:
+          summary: "上游调用超时速率超过每分钟 6 次"
+          description: "外部依赖（短信、对象存储、模型服务）超时增多。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-apiupstreamtimeoutratehigh"
+          first5m: "5 分钟内定位超时的上游与目标地址，确认是否为对方限流，必要时切备用通道。"
+      - alert: ApiErrorBudgetBurn1h
+        expr: sum(rate(http_requests_total{job="member-api",code=~"5.."}[1h])) / clamp_min(sum(rate(http_requests_total{job="member-api"}[1h])), 0.000001) > 0.1
+        for: 10m
+        labels:
+          severity: critical
+          service: member-api
+          team: platform
+          runbook: "docs/runbook/alerts.md#rule-apierrorbudgetburn1h"
+        annotations:
+          summary: "会员端 API 1 小时错误占比超过 10%，错误预算快速消耗"
+          description: "短时尖峰未触发单点规则时的兜底，按 99.5% 可用性目标计算错误预算。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-apierrorbudgetburn1h"
+          first5m: "0-3min 复核 1 小时错误分布与影响用户数；3-5min 决策是否停止发布、是否启动应急与客户告知。"
+  # 存储水位：数据盘容量与 inode（3 条）
+  - name: slp-storage
+    rules:
+      - alert: DiskUsageWarning
+        expr: (1 - (node_filesystem_avail_bytes{mountpoint="/data"} / node_filesystem_size_bytes{mountpoint="/data"})) * 100 > 85
+        for: 10m
+        labels:
+          severity: warning
+          service: data-platform
+          team: infra
+          runbook: "docs/runbook/alerts.md#rule-diskusagewarning"
+        annotations:
+          summary: "数据盘使用率超过 85%"
+          description: "数据盘 /data 水位偏高，按日均增长估算剩余可用天数。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-diskusagewarning"
+          first5m: "5 分钟内确认增长来源（日志、备份、导入临时文件、大对象），清理可回收文件并登记容量风险。"
+      - alert: DiskUsageCritical
+        expr: (1 - (node_filesystem_avail_bytes{mountpoint="/data"} / node_filesystem_size_bytes{mountpoint="/data"})) * 100 > 95
+        for: 2m
+        labels:
+          severity: critical
+          service: data-platform
+          team: infra
+          runbook: "docs/runbook/alerts.md#rule-diskusagecritical"
+        annotations:
+          summary: "数据盘使用率超过 95%，写入随时失败"
+          description: "PG WAL、上传、备份写入会立刻失败，必须先腾出空间。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-diskusagecritical"
+          first5m: "0-1min 停止非关键写入与备份任务；1-3min 清理已归档日志与可回收临时对象，或扩容挂载；3-4min 复核 PG 写入与 WAL 落盘；4-5min 通告值班负责人并记录清理清单。"
+      - alert: DiskInodeUsageHigh
+        expr: (1 - (node_filesystem_files_free{mountpoint="/data"} / node_filesystem_files{mountpoint="/data"})) * 100 > 85
+        for: 15m
+        labels:
+          severity: warning
+          service: data-platform
+          team: infra
+          runbook: "docs/runbook/alerts.md#rule-diskinodeusagehigh"
+        annotations:
+          summary: "数据盘 inode 使用率超过 85%"
+          description: "小文件过多（会话缓存、上传分片、日志轮转碎片）导致 inode 耗尽。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-diskinodeusagehigh"
+          first5m: "5 分钟内按目录统计文件数 TOP，清理会话缓存与分片残留。"
+  # 主机资源：CPU 饱和度与可用内存（2 条）
+  - name: slp-host
+    rules:
+      - alert: NodeCpuSaturationHigh
+        expr: (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) * 100 > 85
+        for: 15m
+        labels:
+          severity: warning
+          service: node-exporter
+          team: infra
+          runbook: "docs/runbook/alerts.md#rule-nodecpusaturationhigh"
+        annotations:
+          summary: "主机 CPU 使用率持续 15 分钟超过 85%"
+          description: "CPU 长期高位，接口尾延迟与超时会随之放大。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-nodecpusaturationhigh"
+          first5m: "5 分钟内找出占用进程或容器，判断是业务高峰还是死循环/批量任务。"
+      - alert: NodeMemoryAvailableLow
+        expr: (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) < 0.1
+        for: 10m
+        labels:
+          severity: warning
+          service: node-exporter
+          team: infra
+          runbook: "docs/runbook/alerts.md#rule-nodememoryavailablelow"
+        annotations:
+          summary: "主机可用内存低于 10%"
+          description: "触发交换或 OOM 的前兆，PG 与容器共享内存压力大。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-nodememoryavailablelow"
+          first5m: "5 分钟内确认是否 PG 共享缓冲或容器内存上限导致，必要时重启泄漏进程。"
+  # 数据库：连接数、复制延迟、死锁与长事务（4 条）
+  - name: slp-postgres
+    rules:
+      - alert: PostgresConnectionsHigh
+        expr: sum by (instance) (pg_stat_activity_count) / on (instance) group_left max by (instance) (pg_settings_max_connections) > 0.8
+        for: 5m
+        labels:
+          severity: critical
+          service: postgres
+          team: infra
+          runbook: "docs/runbook/alerts.md#rule-postgresconnectionshigh"
+        annotations:
+          summary: "PostgreSQL 连接数超过上限的 80%"
+          description: "连接占用逼近 max_connections，新连接将被拒绝。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-postgresconnectionshigh"
+          first5m: "0-2min 按应用与 state 汇总连接，找出空闲事务与连接池配置；2-3min 终止长空闲事务，收紧池上限；3-4min 复核剩余连接；4-5min 通告值班负责人并预约参数调整窗口。"
+      - alert: PostgresReplicationLagHigh
+        expr: pg_replication_lag > 60
+        for: 2m
+        labels:
+          severity: critical
+          service: postgres
+          team: infra
+          runbook: "docs/runbook/alerts.md#rule-postgresreplicationlaghigh"
+        annotations:
+          summary: "PostgreSQL 复制延迟超过 60 秒"
+          description: "从库落后，读请求可能读到旧数据，故障切换会丢数据。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-postgresreplicationlaghigh"
+          first5m: "0-2min 查主库写入压力、WAL 生成速率与网络带宽；2-3min 暂停大批量导入，避免延迟继续放大；3-4min 复核延迟趋势；4-5min 通告值班负责人，切换预案就绪前禁止提升从库。"
+      - alert: PostgresDeadlockSurge
+        expr: increase(pg_stat_database_deadlocks[15m]) > 3
+        for: 5m
+        labels:
+          severity: warning
+          service: postgres
+          team: infra
+          runbook: "docs/runbook/alerts.md#rule-postgresdeadlocksurge"
+        annotations:
+          summary: "PostgreSQL 15 分钟内死锁超过 3 次"
+          description: "并发事务加锁顺序不一致，重试放大接口延迟。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-postgresdeadlocksurge"
+          first5m: "5 分钟内取死锁语句对，定位加锁顺序相反的写路径并登记修复。"
+      - alert: PostgresLongTransactionHigh
+        expr: pg_stat_activity_max_tx_duration{datname=~".+"} > 300
+        for: 5m
+        labels:
+          severity: warning
+          service: postgres
+          team: infra
+          runbook: "docs/runbook/alerts.md#rule-postgreslongtransactionhigh"
+        annotations:
+          summary: "PostgreSQL 存在超过 5 分钟的长事务"
+          description: "长事务阻塞 vacuum 并持有锁，易引发膨胀与连接堆积。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-postgreslongtransactionhigh"
+          first5m: "5 分钟内定位会话与 SQL，确认是否人工导出或批量任务，评估能否安全终止。"
+  # 备份：任务失败与过期（2 条）
+  - name: slp-backup
+    rules:
+      - alert: BackupJobFailed
+        expr: increase(backup_job_runs_total{result="failure"}[6h]) > 0
+        for: 1m
+        labels:
+          severity: critical
+          service: backup
+          team: infra
+          runbook: "docs/runbook/alerts.md#rule-backupjobfailed"
+        annotations:
+          summary: "备份任务失败"
+          description: "6 小时窗口内出现备份失败，恢复点目标（RPO 24h）存在风险。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-backupjobfailed"
+          first5m: "0-2min 取失败任务的退出码与日志；2-3min 判断是空间、权限还是连接问题；3-4min 修复后手工重跑一次并确认产物；4-5min 通告值班负责人与数据责任人，登记未备份窗口。"
+      - alert: BackupStale
+        expr: time() - backup_last_success_timestamp_seconds > 90000
+        for: 15m
+        labels:
+          severity: warning
+          service: backup
+          team: infra
+          runbook: "docs/runbook/alerts.md#rule-backupstale"
+        annotations:
+          summary: "距上次成功备份已超过 25 小时"
+          description: "备份链路静默失效（未报错但没产物），RPO 已突破。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-backupstale"
+          first5m: "5 分钟内确认定时任务是否被静默、存储是否可写，安排补备。"
+  # 证书：到期预警与临期告警（2 条）
+  - name: slp-certificate
+    rules:
+      - alert: TlsCertificateExpiring
+        expr: (tls_certificate_expiry_timestamp_seconds - time()) / 86400 < 14
+        for: 1h
+        labels:
+          severity: warning
+          service: gateway
+          team: infra
+          runbook: "docs/runbook/alerts.md#rule-tlscertificateexpiring"
+        annotations:
+          summary: "对外证书将在 14 天内过期"
+          description: "统一入口证书剩余有效期不足 14 天，需走换证窗口。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-tlscertificateexpiring"
+          first5m: "5 分钟内确认证书域名、签发方与续期方式（自动续期任务是否成功），预约维护窗口。"
+      - alert: TlsCertificateExpiringCritical
+        expr: (tls_certificate_expiry_timestamp_seconds - time()) / 86400 < 3
+        for: 30m
+        labels:
+          severity: critical
+          service: gateway
+          team: infra
+          runbook: "docs/runbook/alerts.md#rule-tlscertificateexpiringcritical"
+        annotations:
+          summary: "对外证书将在 3 天内过期"
+          description: "换证已进入紧急区间，过期即全站 TLS 失败。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-tlscertificateexpiringcritical"
+          first5m: "0-2min 确认自动续期失败原因（挑战失败、配额、私钥权限）；2-3min 手工签发并装载；3-4min 复核握手与证书链；4-5min 通告值班负责人与安全责任人。"
+  # 队列与异步：积压、消费停滞、AI 复核、作业失败（6 条）
+  - name: slp-queue
+    rules:
+      - alert: QueueBacklogHigh
+        expr: sum(queue_messages_ready{queue=~"mail|notify|sync|export"}) > 1000
+        for: 10m
+        labels:
+          severity: warning
+          service: worker
+          team: platform
+          runbook: "docs/runbook/alerts.md#rule-queuebackloghigh"
+        annotations:
+          summary: "业务队列积压超过 1000 条并持续 10 分钟"
+          description: "消费能力低于生产速度，通知与同步延迟可见。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-queuebackloghigh"
+          first5m: "5 分钟内看消费速率、消费者实例数与最慢任务类型，必要时临时扩容消费者。"
+      - alert: QueueBacklogCritical
+        expr: sum(queue_messages_ready{queue=~"mail|notify|sync|export"}) > 5000
+        for: 5m
+        labels:
+          severity: critical
+          service: worker
+          team: platform
+          runbook: "docs/runbook/alerts.md#rule-queuebacklogcritical"
+        annotations:
+          summary: "业务队列积压超过 5000 条"
+          description: "任务延迟按小时计，通知类任务已失去时效。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-queuebacklogcritical"
+          first5m: "0-2min 确认消费者是否存活与是否卡在单任务；2-4min 扩容消费者或暂停非关键生产端；4-5min 通告值班负责人，评估丢弃过期通知。"
+      - alert: QueueConsumerStalled
+        expr: sum(rate(queue_messages_consumed_total[10m])) == 0 and sum(queue_messages_ready) > 0
+        for: 10m
+        labels:
+          severity: critical
+          service: worker
+          team: platform
+          runbook: "docs/runbook/alerts.md#rule-queueconsumerstalled"
+        annotations:
+          summary: "队列有积压但 10 分钟内零消费"
+          description: "消费者全部停滞（部署卡死、连接断开、任务死锁）。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-queueconsumerstalled"
+          first5m: "0-2min 查消费者容器与日志尾部；2-3min 重启消费者；3-4min 确认消费速率恢复；4-5min 通告值班负责人并登记丢失窗口。"
+      - alert: AiReviewBacklogHigh
+        expr: ai_review_queue_pending > 200
+        for: 10m
+        labels:
+          severity: warning
+          service: ai-review
+          team: ai-ops
+          runbook: "docs/runbook/alerts.md#rule-aireviewbackloghigh"
+        annotations:
+          summary: "AI 复核队列待处理超过 200 条"
+          description: "复核延迟上升，人工终审会被前置阻塞。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-aireviewbackloghigh"
+          first5m: "5 分钟内确认模型服务 QPS 与失败率，必要时降级到轻量模型并放慢入队。"
+      - alert: AiReviewBacklogCritical
+        expr: ai_review_queue_pending > 500
+        for: 5m
+        labels:
+          severity: critical
+          service: ai-review
+          team: ai-ops
+          runbook: "docs/runbook/alerts.md#rule-aireviewbacklogcritical"
+        annotations:
+          summary: "AI 复核队列待处理超过 500 条"
+          description: "复核通道整体拥塞，业务答复时效无法保证。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-aireviewbacklogcritical"
+          first5m: "0-2min 确认模型服务是否限流或超额；2-3min 扩容复核并发或切换备用模型；3-4min 复核入队速率；4-5min 通告 ai-ops 值班与业务负责人。"
+      - alert: WorkerJobFailureRateHigh
+        expr: sum(rate(worker_jobs_total{result="failure"}[10m])) / clamp_min(sum(rate(worker_jobs_total[10m])), 0.000001) > 0.2
+        for: 10m
+        labels:
+          severity: warning
+          service: worker
+          team: platform
+          runbook: "docs/runbook/alerts.md#rule-workerjobfailureratehigh"
+        annotations:
+          summary: "后台任务失败率超过 20%"
+          description: "任务重试会放大队列压力，需先止血。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-workerjobfailureratehigh"
+          first5m: "5 分钟内按任务类型看失败原因 TOP，判停重试风暴。"
+  # 账号安全：登录失败率突增（1 条）
+  - name: slp-security
+    rules:
+      - alert: LoginFailureSpike
+        expr: sum(rate(auth_login_failures_total[5m])) > 0.2 and sum(rate(auth_login_failures_total[5m])) > 3 * sum(rate(auth_login_failures_total[1h] offset 5m))
+        for: 3m
+        labels:
+          severity: critical
+          service: identity
+          team: security
+          runbook: "docs/runbook/alerts.md#rule-loginfailurespike"
+        annotations:
+          summary: "登录失败率突增，疑似撞库"
+          description: "5 分钟失败速率超过 1 小时基线的 3 倍，转安全值班。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-loginfailurespike"
+          first5m: "0-2min 按来源地址与账号维度聚合，确认是否集中撞库；2-3min 对高失败来源限流/封禁并开启验证码；3-4min 检查是否有成功登录穿透；4-5min 交接安全值班并留证据清单（时间、来源、账号量级）。"
+  # 告警链路与维护窗口（2 条）
+  - name: slp-alerting
+    rules:
+      - alert: AlertmanagerNotificationFailing
+        expr: rate(alertmanager_notifications_failed_total[10m]) > 0
+        for: 10m
+        labels:
+          severity: critical
+          service: alerting
+          team: platform
+          runbook: "docs/runbook/alerts.md#rule-alertmanagernotificationfailing"
+        annotations:
+          summary: "Alertmanager 通知持续投递失败"
+          description: "告警已触发但送不出去，链路本身失效。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-alertmanagernotificationfailing"
+          first5m: "0-2min 查 Alertmanager 日志中的目标地址与状态码；2-3min 校验 webhook 凭据与网络策略；3-5min 启用备用通道（短信/人工电话）并通告值班负责人。"
+      - alert: SilenceExpiringInOneHour
+        expr: (maintenance_window_expires_at_seconds - time() > 0) and (maintenance_window_expires_at_seconds - time() <= 3600)
+        for: 1m
+        labels:
+          severity: info
+          service: alerting
+          team: platform
+          runbook: "docs/runbook/alerts.md#rule-silenceexpiringinonehour"
+        annotations:
+          summary: "维护窗口静默将在 1 小时内到期"
+          description: "静默到期后告警自动恢复通知，提醒值班确认变更是否完成。"
+          runbook_url: "https://github.com/liaoyuqing/clawhunt-2936-alert-routing/blob/main/docs/runbook/alerts.md#rule-silenceexpiringinonehour"
+          first5m: "30 分钟内确认变更是否完成：完成则让静默自然到期，未完成则按流程申请续期（新静默，不修改原记录）。"

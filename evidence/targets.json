@@ -1,0 +1,101 @@
+{
+ "status": "success",
+ "data": {
+  "activeTargets": [
+   {
+    "discoveredLabels": {
+     "__address__": "alertmanager:9093",
+     "__metrics_path__": "/metrics",
+     "__scheme__": "http",
+     "__scrape_interval__": "5s",
+     "__scrape_timeout__": "5s",
+     "job": "alertmanager"
+    },
+    "labels": {
+     "instance": "alertmanager:9093",
+     "job": "alertmanager"
+    },
+    "scrapePool": "alertmanager",
+    "scrapeUrl": "http://alertmanager:9093/metrics",
+    "globalUrl": "http://alertmanager:9093/metrics",
+    "lastError": "",
+    "lastScrape": "2026-12-08T08:42:13.807353145Z",
+    "lastScrapeDuration": 0.006839214,
+    "health": "up",
+    "scrapeInterval": "5s",
+    "scrapeTimeout": "5s"
+   },
+   {
+    "discoveredLabels": {
+     "__address__": "member-api:19101",
+     "__metrics_path__": "/metrics",
+     "__scheme__": "http",
+     "__scrape_interval__": "5s",
+     "__scrape_timeout__": "5s",
+     "job": "member-api"
+    },
+    "labels": {
+     "instance": "member-api:19101",
+     "job": "member-api"
+    },
+    "scrapePool": "member-api",
+    "scrapeUrl": "http://member-api:19101/metrics",
+    "globalUrl": "http://member-api:19101/metrics",
+    "lastError": "",
+    "lastScrape": "2026-12-08T08:42:12.875190488Z",
+    "lastScrapeDuration": 0.000944824,
+    "health": "up",
+    "scrapeInterval": "5s",
+    "scrapeTimeout": "5s"
+   },
+   {
+    "discoveredLabels": {
+     "__address__": "node-exporter:19102",
+     "__metrics_path__": "/metrics",
+     "__scheme__": "http",
+     "__scrape_interval__": "5s",
+     "__scrape_timeout__": "5s",
+     "job": "node"
+    },
+    "labels": {
+     "instance": "node-exporter:19102",
+     "job": "node"
+    },
+    "scrapePool": "node",
+    "scrapeUrl": "http://node-exporter:19102/metrics",
+    "globalUrl": "http://node-exporter:19102/metrics",
+    "lastError": "",
+    "lastScrape": "2026-12-08T08:42:11.439867306Z",
+    "lastScrapeDuration": 0.002602819,
+    "health": "up",
+    "scrapeInterval": "5s",
+    "scrapeTimeout": "5s"
+   },
+   {
+    "discoveredLabels": {
+     "__address__": "silence-watch:19103",
+     "__metrics_path__": "/metrics",
+     "__scheme__": "http",
+     "__scrape_interval__": "5s",
+     "__scrape_timeout__": "5s",
+     "job": "silence-watch"
+    },
+    "labels": {
+     "instance": "silence-watch:19103",
+     "job": "silence-watch"
+    },
+    "scrapePool": "silence-watch",
+    "scrapeUrl": "http://silence-watch:19103/metrics",
+    "globalUrl": "http://silence-watch:19103/metrics",
+    "lastError": "",
+    "lastScrape": "2026-12-08T08:42:12.603881645Z",
+    "lastScrapeDuration": 0.003092603,
+    "health": "up",
+    "scrapeInterval": "5s",
+    "scrapeTimeout": "5s"
+   }
+  ],
+  "droppedTargets": [],
+  "droppedTargetCounts": null
+ }
+}

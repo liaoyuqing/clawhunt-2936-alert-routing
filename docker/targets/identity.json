@@ -1,0 +1,9 @@
+[
+  {
+    "targets": ["identity.member-space.svc:8080"],
+    "labels": {
+      "service": "identity",
+      "env": "prod"
+    }
+  }
+]

@@ -1,0 +1,19 @@
+# 本地触发验收汇总（由 stack_probe.py 在测试栈内生成）
+# 观测开始 2026-12-08T08:42:36+00:00，观测结束 2026-12-08T08:49:52+00:00，动作来源 evidence/actions.log，投递来源 evidence/webhook.log
+
+AC2 ServiceProbeDown severity=critical 规则 for=2m 聚合 group_wait=5m
+  action=stop-service at=2026-12-08T08:42:36+00:00
+  expression_true=2026-12-08T08:42:51+00:00（动作到表达式为真 14.2 s，预算 ≤ 60 s）
+  firing=2026-12-08T08:44:51+00:00（表达式为真到 firing 120.5 s，预算 105..150 s，规则 for=120 s）
+  delivered=2026-12-08T08:49:51+00:00 receiver=duty-group（firing 到送达 299.5 s，预算 ≤ 345 s，路由 group_wait=300 s）
+  total=434.2 s  verdict=PASS
+
+AC2 DiskUsageCritical severity=critical 规则 for=2m 聚合 group_wait=5m
+  action=disk-full at=2026-12-08T08:42:40+00:00
+  expression_true=2026-12-08T08:42:41+00:00（动作到表达式为真 0.7 s，预算 ≤ 60 s）
+  firing=2026-12-08T08:44:46+00:00（表达式为真到 firing 125.5 s，预算 105..150 s，规则 for=120 s）
+  delivered=2026-12-08T08:49:41+00:00 receiver=duty-group（firing 到送达 294.5 s，预算 ≤ 345 s，路由 group_wait=300 s）
+  total=420.7 s  verdict=PASS
+
+投递通道统计：值班群 webhook 2 次，电话呼叫网关 2 次，日报采集器 1 次，安全值班 0 次
+结论：两条告警均在设定时间内触发并经值班群送达测试 webhook，critical 同时产生电话呼叫请求

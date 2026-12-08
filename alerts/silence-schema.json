@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clawhunt.example/schemas/maintenance-silence.json",
+  "title": "维护窗口静默申请单",
+  "description": "计划内维护窗口的 Alertmanager 静默申请单结构；提交前用 tools/silence_check.py 校验。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "change_id",
+    "title",
+    "owner",
+    "approvers",
+    "environment",
+    "matchers",
+    "starts_at",
+    "ends_at",
+    "duration_minutes",
+    "comment",
+    "severity_scope"
+  ],
+  "properties": {
+    "change_id": {
+      "type": "string",
+      "pattern": "^CHG-[0-9]{4}-[0-9]{4}$",
+      "description": "变更单号，必须先在变更系统立项"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 80
+    },
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "role"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "平台值班",
+            "基础设施值班",
+            "AI 运维值班",
+            "安全值班",
+            "值班负责人",
+            "平台负责人"
+          ]
+        }
+      }
+    },
+    "approvers": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "role",
+          "approved_at"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 40
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "值班负责人",
+              "平台负责人",
+              "安全负责人"
+            ]
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "environment": {
+      "type": "string",
+      "enum": [
+        "prod",
+        "staging"
+      ]
+    },
+    "matchers": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "value",
+          "isRegex"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "alertname",
+              "service",
+              "team",
+              "instance",
+              "severity",
+              "environment"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "isRegex": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "starts_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ends_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "duration_minutes": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 1440
+    },
+    "comment": {
+      "type": "string",
+      "pattern": "^\\[mw\\] .*CHG-[0-9]{4}-[0-9]{4}",
+      "maxLength": 200
+    },
+    "severity_scope": {
+      "type": "string",
+      "enum": [
+        "critical",
+        "warning",
+        "info"
+      ]
+    },
+    "silence_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$|^$"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 500
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "severity_scope": {
+            "const": "critical"
+          }
+        },
+        "required": [
+          "severity_scope"
+        ]
+      },
+      "then": {
+        "properties": {
+          "approvers": {
+            "minItems": 2
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "duration_minutes": {
+            "exclusiveMinimum": 240
+          }
+        },
+        "required": [
+          "duration_minutes"
+        ]
+      },
+      "then": {
+        "properties": {
+          "approvers": {
+            "minItems": 2
+          }
+        }
+      }
+    }
+  ]
+}

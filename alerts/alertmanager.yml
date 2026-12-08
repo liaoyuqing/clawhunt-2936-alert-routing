@@ -1,0 +1,147 @@
+# =====================================================================
+# 会员空间平台 · Alertmanager 通知路由配置
+# 仓库内不含任何明文地址与凭据；容器启动前由 tools/render_config.py 用环境变量渲染，
+# 渲染产物落在 runtime/（已 gitignore），仓库与镜像内都没有明文 webhook 地址或凭据。
+# 校验：amtool check-config（容器内）或 tools/render_config.py --check
+# =====================================================================
+
+global:
+  resolve_timeout: 5m
+
+# 路由树：子路由按顺序匹配，命中即停（除显式 continue: true）
+route:
+  # 兜底路由：未命中任何子路由的告警按 warning 处理，宁可多推不可漏推
+  receiver: duty-warning
+  # 分组聚合：同一 alertname + service + severity 视为同类，5 分钟内合并为一条通知
+  group_by: [alertname, service, severity]
+  # 新告警组的首条通知等待 5 分钟，把同类告警合并成一条
+  group_wait: 5m
+  # 已通知过的组，新增成员每 5 分钟合并推送一次
+  group_interval: 5m
+  # 默认重复提醒间隔（被下面的子路由覆盖）
+  repeat_interval: 4h
+  routes:
+    # 1) 安全值班优先：撞库、账号越权类告警直接进安全值班通道
+    - matchers:
+        - team="security"
+      receiver: security-duty
+      group_wait: 1m
+      group_interval: 5m
+      repeat_interval: 15m
+      continue: false
+    # 2) P0：值班群 + 电话呼叫当班值班负责人角色；critical 每 15 分钟重复提醒
+    - matchers:
+        - severity="critical"
+      receiver: duty-critical
+      group_wait: 5m
+      group_interval: 5m
+      repeat_interval: 15m
+    # 3) P1：只发值班群，不打电话
+    - matchers:
+        - severity="warning"
+      receiver: duty-warning
+      group_wait: 5m
+      group_interval: 5m
+      repeat_interval: 4h
+    # 4) P2：汇入日报，采集器每小时收一次、次日 09:00 出日报
+    - matchers:
+        - severity="info"
+      receiver: daily-digest
+      group_wait: 30s
+      group_interval: 1h
+      repeat_interval: 24h
+
+# 抑制：高层级告警抑制其派生告警，避免同一根因刷屏
+inhibit_rules:
+  # 数据盘打满时不再重复推「数据盘偏高」
+  - source_matchers:
+      - alertname="DiskUsageCritical"
+    target_matchers:
+      - alertname="DiskUsageWarning"
+    equal: [instance]
+  # 服务探活失败时接口错误率/延迟告警必然伴随，只保留根因
+  - source_matchers:
+      - alertname="ServiceProbeDown"
+    target_matchers:
+      - alertname=~"Api(ServerErrorRateHigh|LatencyP95High|LatencyP95Critical|UpstreamTimeoutRateHigh|ErrorBudgetBurn1h)"
+    equal: [service]
+  # 消费者停滞时队列积压是结果，不单独推送
+  - source_matchers:
+      - alertname="QueueConsumerStalled"
+    target_matchers:
+      - alertname=~"QueueBacklog(High|Critical)"
+    equal: [service]
+  # 备份任务失败已含「无新备份」语义
+  - source_matchers:
+      - alertname="BackupJobFailed"
+    target_matchers:
+      - alertname="BackupStale"
+    equal: [service]
+  # 证书 3 天内过期已覆盖「14 天内过期」
+  - source_matchers:
+      - alertname="TlsCertificateExpiringCritical"
+    target_matchers:
+      - alertname="TlsCertificateExpiring"
+    equal: [instance]
+  # 同服务已有 critical 时，info 只进日报不单独打扰
+  - source_matchers:
+      - severity="critical"
+    target_matchers:
+      - severity="info"
+    equal: [service]
+
+receivers:
+  # P0 值班通道：值班群机器人 + 内部语音网关（语音网关负责电话呼叫当班值班负责人角色）
+  - name: duty-critical
+    webhook_configs:
+      - url: "${ALERT_WEBHOOK_URL}"
+        send_resolved: true
+        max_alerts: 0
+        http_config:
+          authorization:
+            type: Bearer
+            credentials_file: "${ALERT_WEBHOOK_TOKEN_FILE}"
+      - url: "${ALERT_VOICE_WEBHOOK_URL}"
+        send_resolved: false
+        max_alerts: 3
+        http_config:
+          authorization:
+            type: Bearer
+            credentials_file: "${ALERT_WEBHOOK_TOKEN_FILE}"
+  # P1 值班通道：只发值班群，不呼叫
+  - name: duty-warning
+    webhook_configs:
+      - url: "${ALERT_WEBHOOK_URL}"
+        send_resolved: true
+        max_alerts: 0
+        http_config:
+          authorization:
+            type: Bearer
+            credentials_file: "${ALERT_WEBHOOK_TOKEN_FILE}"
+  # 安全值班：撞库类告警的独立通道（含电话呼叫安全值班）
+  - name: security-duty
+    webhook_configs:
+      - url: "${ALERT_SECURITY_WEBHOOK_URL}"
+        send_resolved: true
+        max_alerts: 0
+        http_config:
+          authorization:
+            type: Bearer
+            credentials_file: "${ALERT_WEBHOOK_TOKEN_FILE}"
+      - url: "${ALERT_VOICE_WEBHOOK_URL}"
+        send_resolved: false
+        max_alerts: 3
+        http_config:
+          authorization:
+            type: Bearer
+            credentials_file: "${ALERT_WEBHOOK_TOKEN_FILE}"
+  # P2 日报：交给日报采集器；采集器次日 09:00 汇总后邮件推送（SMTP_* 由采集器读取）
+  - name: daily-digest
+    webhook_configs:
+      - url: "${ALERT_DIGEST_WEBHOOK_URL}"
+        send_resolved: true
+        max_alerts: 0
+        http_config:
+          authorization:
+            type: Bearer
+            credentials_file: "${ALERT_WEBHOOK_TOKEN_FILE}"

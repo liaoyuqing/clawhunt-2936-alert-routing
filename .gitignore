@@ -1,0 +1,10 @@
+# 渲染产物（含运行时地址与令牌文件）
+runtime/
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 本地临时文件
+*.tmp
+*.log.tmp

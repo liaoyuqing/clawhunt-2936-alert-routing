@@ -1,0 +1,43 @@
+﻿2026-12-08T08:42:05+00:00 probe start prom=http://prometheus:9090 am=http://alertmanager:9093
+2026-12-08T08:42:05+00:00 ready prometheus http://prometheus:9090/-/ready
+2026-12-08T08:42:05+00:00 ready alertmanager http://alertmanager:9093/-/ready
+2026-12-08T08:42:15+00:00 target job=alertmanager health=up lastError= scrapeUrl=http://alertmanager:9093/metrics
+2026-12-08T08:42:15+00:00 target job=member-api health=up lastError= scrapeUrl=http://member-api:19101/metrics
+2026-12-08T08:42:15+00:00 target job=node health=up lastError= scrapeUrl=http://node-exporter:19102/metrics
+2026-12-08T08:42:15+00:00 target job=silence-watch health=up lastError= scrapeUrl=http://silence-watch:19103/metrics
+2026-12-08T08:42:15+00:00 targets all up: alertmanager,member-api,node,silence-watch
+2026-12-08T08:42:15+00:00 silence created id=b048f897-fa70-40f4-9f9a-3009113cd1ba matcher=alertname=MaintenanceWindowProbe ends_in=2700s comment=[mw] CHG-2026-1208 演练：证书轮换维护窗口
+2026-12-08T08:42:15+00:00 silence created id=8d660ebd-c4bf-475d-a74c-e4262684280b matcher=alertname=SilenceExpiryProbe ends_in=20s comment=[mw] CHG-2026-1208 演练：20 秒到期静默
+2026-12-08T08:42:36+00:00 silence 8d660ebd-c4bf-475d-a74c-e4262684280b state=expired endsAt=2026-12-08T08:42:35.000Z -> 到期后不再生效，无需人工关闭
+2026-12-08T08:42:36+00:00 PROBE_READY awaiting actions (stop-service / disk-full)
+2026-12-08T08:42:36+00:00 alert=SilenceExpiringInOneHour state=pending activeAt=2026-12-08T08:42:30.507067222Z observed_at=2026-12-08T08:42:36+00:00 value=2.6794930000305176e+03
+2026-12-08T08:42:46+00:00 alert=DiskUsageWarning state=pending activeAt=2026-12-08T08:42:41.888942983Z observed_at=2026-12-08T08:42:46+00:00 value=1e+02
+2026-12-08T08:42:46+00:00 alert=DiskUsageCritical state=pending activeAt=2026-12-08T08:42:41.888942983Z observed_at=2026-12-08T08:42:46+00:00 value=1e+02
+2026-12-08T08:42:56+00:00 alert=ServiceProbeDown state=pending activeAt=2026-12-08T08:42:51.468784846Z observed_at=2026-12-08T08:42:56+00:00 value=0e+00
+2026-12-08T08:42:56+00:00 alert=ServiceProbeFlapping state=pending activeAt=2026-12-08T08:42:51.468784846Z observed_at=2026-12-08T08:42:56+00:00 value=8.75e-01
+2026-12-08T08:43:31+00:00 alert=SilenceExpiringInOneHour state=firing activeAt=2026-12-08T08:42:30.507067222Z observed_at=2026-12-08T08:43:31+00:00 value=2.6244930000305176e+03
+2026-12-08T08:44:46+00:00 alert=DiskUsageCritical state=firing activeAt=2026-12-08T08:42:41.888942983Z observed_at=2026-12-08T08:44:46+00:00 value=1e+02
+2026-12-08T08:44:51+00:00 alert=ServiceProbeDown state=firing activeAt=2026-12-08T08:42:51.468784846Z observed_at=2026-12-08T08:44:51+00:00 value=0e+00
+2026-12-08T08:47:51+00:00 alert=ServiceProbeFlapping state=firing activeAt=2026-12-08T08:42:51.468784846Z observed_at=2026-12-08T08:47:51+00:00 value=1.0294117647058812e-01
+2026-12-08T08:49:52+00:00 both target alerts delivered, stopping observation
+2026-12-08T08:49:52+00:00 demo silence b048f897-fa70-40f4-9f9a-3009113cd1ba deleted
+2026-12-08T08:49:52+00:00 PROBE_DONE passed=True
+# 本地触发验收汇总（由 stack_probe.py 在测试栈内生成）
+# 观测开始 2026-12-08T08:42:36+00:00，观测结束 2026-12-08T08:49:52+00:00，动作来源 evidence/actions.log，投递来源 evidence/webhook.log
+
+AC2 ServiceProbeDown severity=critical 规则 for=2m 聚合 group_wait=5m
+  action=stop-service at=2026-12-08T08:42:36+00:00
+  expression_true=2026-12-08T08:42:51+00:00（动作到表达式为真 14.2 s，预算 ≤ 60 s）
+  firing=2026-12-08T08:44:51+00:00（表达式为真到 firing 120.5 s，预算 105..150 s，规则 for=120 s）
+  delivered=2026-12-08T08:49:51+00:00 receiver=duty-group（firing 到送达 299.5 s，预算 ≤ 345 s，路由 group_wait=300 s）
+  total=434.2 s  verdict=PASS
+
+AC2 DiskUsageCritical severity=critical 规则 for=2m 聚合 group_wait=5m
+  action=disk-full at=2026-12-08T08:42:40+00:00
+  expression_true=2026-12-08T08:42:41+00:00（动作到表达式为真 0.7 s，预算 ≤ 60 s）
+  firing=2026-12-08T08:44:46+00:00（表达式为真到 firing 125.5 s，预算 105..150 s，规则 for=120 s）
+  delivered=2026-12-08T08:49:41+00:00 receiver=duty-group（firing 到送达 294.5 s，预算 ≤ 345 s，路由 group_wait=300 s）
+  total=420.7 s  verdict=PASS
+
+投递通道统计：值班群 webhook 2 次，电话呼叫网关 2 次，日报采集器 1 次，安全值班 0 次
+结论：两条告警均在设定时间内触发并经值班群送达测试 webhook，critical 同时产生电话呼叫请求

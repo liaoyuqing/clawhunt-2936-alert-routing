@@ -1,0 +1,47 @@
+# =====================================================================
+# 本地验收环境 Prometheus 配置（容器内运行，2026-12 实测通过）
+# 与生产配置 docker/prometheus.yml 的差异仅在抓取目标：这里用容器名，
+# 生产用 file_sd 的服务发现文件。规则文件、告警链路完全一致。
+# =====================================================================
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+  external_labels:
+    deployment: local-acceptance
+    env: test
+
+rule_files:
+  - /etc/prometheus/alerts/rules.yml
+
+alerting:
+  alertmanagers:
+    - api_version: v2
+      timeout: 10s
+      static_configs:
+        - targets:
+            - alertmanager:9093
+
+scrape_configs:
+  # 会员端 API 探活（本地为替身服务，停止即 up=0）
+  - job_name: member-api
+    static_configs:
+      - targets:
+          - member-api:19101
+
+  # 文件系统指标（真实 statvfs，挂载点 /data 为验收用 scratch 卷）
+  - job_name: node
+    static_configs:
+      - targets:
+          - node-exporter:19102
+
+  # 维护窗口静默到期指标
+  - job_name: silence-watch
+    static_configs:
+      - targets:
+          - silence-watch:19103
+
+  # 告警链路自身指标（alertmanager_notifications_failed_total 等）
+  - job_name: alertmanager
+    static_configs:
+      - targets:
+          - alertmanager:9093

@@ -1,0 +1,8 @@
+generated_at=2026-12-08T16:41:59+08:00
+promtool_version=promtool, version 2.54.1 (branch: HEAD, revision: e6cfa720fbe6280153fab13090a483dbd40bece3)
+mode=bin
+$ docker run --rm -v <repo> --entrypoint /opt/prometheus/promtool -v <repo> python:3.11-slim check rules /w/alerts/rules.yml
+Checking /w/alerts/rules.yml
+  SUCCESS: 31 rules found
+
+exit=0

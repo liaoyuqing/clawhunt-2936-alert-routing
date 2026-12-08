@@ -1,0 +1,24 @@
+﻿docker : ts=2026-12-08T08:42:01.680Z caller=main.go:181 level=info msg="Starting Alertmanager" version="(version=0.27.0
+, branch=HEAD, revision=0aa3c2aad14cff039931923ab16b26b7481783b5)"
+At line:4 char:3
++   docker logs --tail 400 "2936-$c" 2>&1 | Out-File -FilePath $out -En ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ts=2026-12-08T0...b26b7481783b5)":String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ts=2026-12-08T08:42:01.680Z caller=main.go:182 level=info build_context="(go=go1.21.7, platform=linux/amd64, user=root@
+22cd11f671e9, date=20240228-11:51:20, tags=netgo)"
+ts=2026-12-08T08:42:01.682Z caller=cluster.go:186 level=info component=cluster msg="setting advertise address explicitl
+y" addr=<internal-addr> port=9094
+ts=2026-12-08T08:42:01.683Z caller=cluster.go:683 level=info component=cluster msg="Waiting for gossip to settle..." in
+terval=2s
+ts=2026-12-08T08:42:01.710Z caller=coordinator.go:113 level=info component=configuration msg="Loading configuration fil
+e" file=/etc/alertmanager/runtime/alertmanager.yml
+ts=2026-12-08T08:42:01.716Z caller=coordinator.go:126 level=info component=configuration msg="Completed loading of conf
+iguration file" file=/etc/alertmanager/runtime/alertmanager.yml
+ts=2026-12-08T08:42:01.718Z caller=tls_config.go:313 level=info msg="Listening on" address=[::]:9093
+ts=2026-12-08T08:42:01.718Z caller=tls_config.go:316 level=info msg="TLS is disabled." http2=false address=[::]:9093
+ts=2026-12-08T08:42:03.683Z caller=cluster.go:708 level=info component=cluster msg="gossip not settled" polls=0 before=
+0 now=1 elapsed=2.000031017s
+ts=2026-12-08T08:42:11.687Z caller=cluster.go:700 level=info component=cluster msg="gossip settled; proceeding" elapsed
+=10.003558704s

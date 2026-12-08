@@ -1,0 +1,42 @@
+name: alerting-checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 规则语法校验（promtool）
+        run: |
+          docker run --rm -v "$PWD":/w prom/prometheus:v2.54.1 \
+            promtool check rules /w/alerts/rules.yml
+
+      - name: 路由配置校验（amtool，先渲染环境变量）
+        env:
+          ALERT_WEBHOOK_URL: "${{ secrets.ALERT_WEBHOOK_URL }}"
+          ALERT_VOICE_WEBHOOK_URL: "${{ secrets.ALERT_WEBHOOK_URL }}"
+          ALERT_SECURITY_WEBHOOK_URL: "${{ secrets.ALERT_WEBHOOK_URL }}"
+          ALERT_DIGEST_WEBHOOK_URL: "${{ secrets.ALERT_WEBHOOK_URL }}"
+          ALERT_WEBHOOK_TOKEN: "${{ secrets.ALERT_WEBHOOK_TOKEN }}"
+          ALERT_WEBHOOK_TOKEN_FILE: /etc/alertmanager/secrets/token
+        run: |
+          python tools/render_config.py --pair alerts/alertmanager.yml runtime/alertmanager.yml \
+            --secret ALERT_WEBHOOK_TOKEN:runtime/secrets/webhook_token
+          docker run --rm -v "$PWD/runtime":/cfg:ro \
+            --entrypoint /bin/amtool prom/alertmanager:v0.27.0 check-config /cfg/alertmanager.yml
+
+      - name: 结构自检（条数/标签/首轮动作/锚点/路由合规）
+        run: python tests/check_rules.py
+
+      - name: 静默申请单校验
+        run: python tools/silence_check.py examples/maintenance-silence.json
+

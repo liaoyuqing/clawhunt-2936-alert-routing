@@ -1,0 +1,9 @@
+[
+  {
+    "targets": ["redis-exporter.db.member-space.svc:9121"],
+    "labels": {
+      "service": "redis",
+      "env": "prod"
+    }
+  }
+]

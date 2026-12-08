@@ -1,0 +1,19 @@
+fill_started=2026-12-08T16:42:40+08:00
+ENOSPC after 100663296 bytes (96.0 MiB), last file /data/fill-000.bin
+statvfs /data: size_bytes=100663296 avail_bytes=0 used_percent=100.00
+--- statvfs /data ---
+{"size_bytes": 100663296, "avail_bytes": 0, "used_percent": 100.0}
+fill_finished=2026-12-08T16:42:41+08:00
+--- /metrics (node_filesystem_*) ---
+# HELP node_filesystem_size_bytes Filesystem size in bytes.
+# TYPE node_filesystem_size_bytes gauge
+node_filesystem_size_bytes{device="tmpfs",fstype="tmpfs",mountpoint="/data"} 100663296
+# HELP node_filesystem_avail_bytes Filesystem space available to non-root users in bytes.
+# TYPE node_filesystem_avail_bytes gauge
+node_filesystem_avail_bytes{device="tmpfs",fstype="tmpfs",mountpoint="/data"} 0
+# HELP node_filesystem_files Filesystem total file nodes.
+# TYPE node_filesystem_files gauge
+node_filesystem_files{device="tmpfs",fstype="tmpfs",mountpoint="/data"} 2028953
+# HELP node_filesystem_files_free Filesystem free file nodes.
+# TYPE node_filesystem_files_free gauge
+node_filesystem_files_free{device="tmpfs",fstype="tmpfs",mountpoint="/data"} 2028951

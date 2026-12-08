@@ -1,0 +1,9 @@
+[
+  {
+    "targets": ["ai-review.member-space.svc:9400"],
+    "labels": {
+      "service": "ai-review",
+      "env": "prod"
+    }
+  }
+]

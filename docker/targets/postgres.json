@@ -1,0 +1,9 @@
+[
+  {
+    "targets": ["postgres-exporter.db.member-space.svc:9187"],
+    "labels": {
+      "service": "postgres",
+      "env": "prod"
+    }
+  }
+]

@@ -1,0 +1,35 @@
+{
+  "change_id": "CHG-2026-1208",
+  "title": "会员端证书轮换：替换 443 证书并重启网关",
+  "owner": {
+    "name": "值班-林航",
+    "role": "平台值班"
+  },
+  "approvers": [
+    {
+      "name": "值班负责人-周楷",
+      "role": "值班负责人",
+      "approved_at": "2026-12-08T12:10:00+08:00"
+    }
+  ],
+  "environment": "prod",
+  "matchers": [
+    {
+      "name": "alertname",
+      "value": "TlsCertificateExpiring",
+      "isRegex": false
+    },
+    {
+      "name": "service",
+      "value": "member-api",
+      "isRegex": false
+    }
+  ],
+  "starts_at": "2026-12-08T20:30:00+08:00",
+  "ends_at": "2026-12-08T21:30:00+08:00",
+  "duration_minutes": 60,
+  "comment": "[mw] CHG-2026-1208 证书轮换窗口，预期探活抖动",
+  "severity_scope": "warning",
+  "silence_id": "",
+  "notes": "窗口内不安排其他变更；网关重启期间前台只读。"
+}

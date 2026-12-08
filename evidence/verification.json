@@ -1,0 +1,56 @@
+{
+ "generated_at": "2026-12-08T08:49:52+00:00",
+ "results": [
+  {
+   "alert": "ServiceProbeDown",
+   "action": "stop-service",
+   "action_at": "2026-12-08T08:42:36+00:00",
+   "expression_true_at": "2026-12-08T08:42:51+00:00",
+   "firing_observed_at": "2026-12-08T08:44:51+00:00",
+   "delivered_at": "2026-12-08T08:49:51+00:00",
+   "receiver": "duty-group",
+   "seconds_action_to_expression_true": 14.2,
+   "seconds_expression_true_to_firing": 120.5,
+   "seconds_firing_to_delivery": 299.5,
+   "seconds_action_to_delivery": 434.2,
+   "rule_for_seconds": 120,
+   "group_wait_seconds": 300,
+   "budget_action_to_expression_true": 60,
+   "budget_expression_true_to_firing": [
+    105,
+    150
+   ],
+   "budget_firing_to_delivery": 345,
+   "verdict": "PASS"
+  },
+  {
+   "alert": "DiskUsageCritical",
+   "action": "disk-full",
+   "action_at": "2026-12-08T08:42:40+00:00",
+   "expression_true_at": "2026-12-08T08:42:41+00:00",
+   "firing_observed_at": "2026-12-08T08:44:46+00:00",
+   "delivered_at": "2026-12-08T08:49:41+00:00",
+   "receiver": "duty-group",
+   "seconds_action_to_expression_true": 0.7,
+   "seconds_expression_true_to_firing": 125.5,
+   "seconds_firing_to_delivery": 294.5,
+   "seconds_action_to_delivery": 420.7,
+   "rule_for_seconds": 120,
+   "group_wait_seconds": 300,
+   "budget_action_to_expression_true": 60,
+   "budget_expression_true_to_firing": [
+    105,
+    150
+   ],
+   "budget_firing_to_delivery": 345,
+   "verdict": "PASS"
+  }
+ ],
+ "channels": {
+  "duty_group": 2,
+  "voice": 2,
+  "digest": 1,
+  "security": 0
+ },
+ "passed": true
+}

@@ -1,0 +1,9 @@
+[
+  {
+    "targets": ["admin-console.member-space.svc:8080"],
+    "labels": {
+      "service": "admin-console",
+      "env": "prod"
+    }
+  }
+]
